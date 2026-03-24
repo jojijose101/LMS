@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import Assignment, AssignmentSubmission
 from courses.models import Lesson
+from core.validators import validate_file_extension, validate_file_size
 
 
 class AssignmentSerializer(serializers.ModelSerializer):
@@ -75,6 +76,12 @@ class AssignmentSubmissionCreateSerializer(serializers.ModelSerializer):
             'submitted_file',
             'submitted_text',
         ]
+
+    def validate_submitted_file(self, value):
+        if value:
+            validate_file_extension(value, ['.pdf', '.doc', '.docx', '.txt'])
+            validate_file_size(value, max_mb=20)
+        return value
 
     def validate(self, attrs):
         submitted_file = attrs.get('submitted_file')

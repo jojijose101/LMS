@@ -22,6 +22,10 @@ class LessonProgress(TimeStampedUUIDModel):
 
     class Meta:
         unique_together = ('student', 'lesson')
+        indexes = [
+           models.Index(fields=['student', 'is_completed']),
+           models.Index(fields=['lesson']),
+        ]
 
     def __str__(self):
         return f"{self.student.full_name} - {self.lesson.title}"

@@ -89,6 +89,11 @@ class QuizAttempt(TimeStampedUUIDModel):
 
     class Meta:
         unique_together = ('quiz', 'student', 'attempt_number')
+        indexes = [
+            models.Index(fields=['student', 'quiz']),
+            models.Index(fields=['status']),
+            models.Index(fields=['created_at']),
+        ]
 
     def __str__(self):
         return f"{self.student.full_name} - {self.quiz.title} - Attempt {self.attempt_number}"

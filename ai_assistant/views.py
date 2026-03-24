@@ -13,6 +13,7 @@ from .serializers import (
 from .utils import can_student_access_agent, build_agent_context
 from .services import GeminiService
 from accounts.permissions import IsAdminUserRole, IsStudentUserRole
+from core.throttles import AIRateThrottle
 
 
 
@@ -108,6 +109,7 @@ class StudentAIConversationListAPIView(generics.ListAPIView):
 
 class StudentAskAIApiView(APIView):
     permission_classes = [IsAuthenticated, IsStudentUserRole]
+    throttle_classes = [AIRateThrottle]
 
     def post(self, request, conversation_id):
         question = request.data.get("question", "").strip()

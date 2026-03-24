@@ -57,6 +57,10 @@ class AssignmentSubmission(TimeStampedUUIDModel):
 
     class Meta:
         unique_together = ('assignment', 'student')
+        indexes = [
+            models.Index(fields=['student', 'status']),
+            models.Index(fields=['assignment', 'status']),
+        ]
 
     def __str__(self):
         return f"{self.student.full_name} - {self.assignment.title}"

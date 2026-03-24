@@ -35,6 +35,11 @@ class Enrollment(TimeStampedUUIDModel):
 
     class Meta:
         unique_together = ('student', 'course')
+        indexes = [
+            models.Index(fields=['student', 'status']),
+            models.Index(fields=['course', 'status']),
+            models.Index(fields=['access_end']),
+    ]
 
     def __str__(self):
         return f"{self.student.full_name} -> {self.course.title}"

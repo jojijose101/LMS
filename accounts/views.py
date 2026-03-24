@@ -5,6 +5,9 @@ from rest_framework.permissions import IsAuthenticated
 from .models import User
 from .serializers import UserSerializer, AdminCreateUserSerializer
 from .permissions import IsAdminUserRole
+from auditlog_app.utils import create_audit_log
+from rest_framework import filters
+from django_filters.rest_framework import DjangoFilterBackend
 
 
 class MeAPIView(APIView):
@@ -23,15 +26,14 @@ class AdminUserCreateAPIView(generics.CreateAPIView):
 class AdminUserListAPIView(generics.ListAPIView):
     serializer_class = UserSerializer
     permission_classes = [IsAuthenticated, IsAdminUserRole]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['role', 'is_active', 'is_blocked']
+    search_fields = ['full_name', 'email', 'phone']
+    ordering_fields = ['created_at', 'full_name']
+    ordering = ['-created_at']
 
     def get_queryset(self):
-        role = self.request.query_params.get('role')
-        queryset = User.objects.all().order_by('-created_at')
-
-        if role:
-            queryset = queryset.filter(role=role)
-
-        return queryset
+        return User.objects.all()
 
 
 class AdminUserBlockAPIView(APIView):
@@ -45,6 +47,15 @@ class AdminUserBlockAPIView(APIView):
 
         user.is_blocked = True
         user.save(update_fields=['is_blocked', 'updated_at'])
+
+        create_audit_log(
+            user=request.user,
+            action='blocked_user',
+            target_model='User',
+            target_id=user.id,
+            metadata={'blocked_user_email': user.email}
+        )
+
         return Response({'detail': 'User blocked successfully.'})
 
 
@@ -59,4 +70,13 @@ class AdminUserUnblockAPIView(APIView):
 
         user.is_blocked = False
         user.save(update_fields=['is_blocked', 'updated_at'])
+
+        create_audit_log(
+            user=request.user,
+            action='unblocked_user',
+            target_model='User',
+            target_id=user.id,
+            metadata={'unblocked_user_email': user.email}
+        )
+
         return Response({'detail': 'User unblocked successfully.'})

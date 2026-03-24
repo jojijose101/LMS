@@ -60,5 +60,11 @@ class Notification(TimeStampedUUIDModel):
     is_read = models.BooleanField(default=False)
     read_at = models.DateTimeField(blank=True, null=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['user', 'is_read']),
+            models.Index(fields=['created_at']),
+        ]
+
     def __str__(self):
         return f"{self.user.full_name} - {self.title}"

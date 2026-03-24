@@ -21,4 +21,5 @@ urlpatterns = [
     path('api/', include('live_classes.urls')),
     path('api/', include('certificates.urls')),
     path('api/', include('quizzes.urls')),
+    path('api/', include('core.urls')),
 ]

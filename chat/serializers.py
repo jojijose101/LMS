@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Conversation, Message
-
+from core.validators import validate_file_extension, validate_file_size
 
 class ConversationSerializer(serializers.ModelSerializer):
     trainer_name = serializers.CharField(source='trainer.full_name', read_only=True)
@@ -70,6 +70,12 @@ class SendMessageSerializer(serializers.ModelSerializer):
             'content',
             'attachment',
         ]
+
+    def validate_attachment(self, value):
+        if value:
+            validate_file_extension(value, ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx', '.txt'])
+            validate_file_size(value, max_mb=10)
+        return value
 
     def validate(self, attrs):
         message_type = attrs.get('message_type', 'text')

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Course, Module, Lesson, LessonVideo, LessonResource
-
+from core.validators import validate_file_extension, validate_file_size
 
 class NestedLessonVideoSerializer(serializers.ModelSerializer):
     class Meta:
@@ -198,3 +198,9 @@ class LessonResourceSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
+
+    def validate_file(self, value):
+        if value:
+            validate_file_extension(value, ['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.txt'])
+            validate_file_size(value, max_mb=50)
+        return value

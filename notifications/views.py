@@ -9,6 +9,7 @@ from .serializers import AnnouncementSerializer, NotificationSerializer
 from .utils import create_notifications_for_announcement
 from accounts.permissions import IsAdminUserRole, IsTrainerUserRole, IsStudentUserRole
 from batches.models import Batch
+from django.core.cache import cache
 
 
 class AdminAnnouncementListCreateAPIView(generics.ListCreateAPIView):
@@ -69,11 +70,17 @@ class MyUnreadNotificationCountAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        cache_key = f"user_unread_notifications_{request.user.id}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response({"unread_count": cached})
+
         unread_count = Notification.objects.filter(
             user=request.user,
             is_read=False
         ).count()
 
+        cache.set(cache_key, unread_count, timeout=120)
         return Response({"unread_count": unread_count})
     
 class MarkNotificationReadAPIView(APIView):
@@ -92,6 +99,8 @@ class MarkNotificationReadAPIView(APIView):
             notification.is_read = True
             notification.read_at = timezone.now()
             notification.save(update_fields=['is_read', 'read_at', 'updated_at'])
+        
+        cache.delete(f"user_unread_notifications_{request.user.id}")
 
         return Response({"detail": "Notification marked as read."})
     
@@ -108,5 +117,7 @@ class MarkAllNotificationsReadAPIView(APIView):
             is_read=True,
             read_at=timezone.now()
         )
+
+        cache.delete(f"user_unread_notifications_{request.user.id}")
 
         return Response({"detail": "All notifications marked as read."})

@@ -9,6 +9,7 @@ from .utils import can_access_conversation, can_start_direct_conversation
 from accounts.permissions import IsTrainerUserRole, IsStudentUserRole, IsAdminUserRole
 from accounts.models import User
 from batches.utils import trainer_has_student
+from core.throttles import ChatRateThrottle
 
 
 
@@ -117,6 +118,7 @@ class ConversationMessageListAPIView(generics.ListAPIView):
 
 class SendMessageAPIView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [ChatRateThrottle]
 
     def post(self, request, conversation_id):
         try:

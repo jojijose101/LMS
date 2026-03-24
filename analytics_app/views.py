@@ -14,12 +14,18 @@ from .serializers import (
     TrainerDashboardSerializer,
     StudentDashboardSerializer,
 )
+from django.core.cache import cache
 
 
 class AdminDashboardAPIView(APIView):
     permission_classes = [IsAuthenticated, IsAdminUserRole]
 
     def get(self, request):
+        cache_key = f"admin_dashboard_{request.user.id}"
+        cached_data = cache.get(cache_key)
+        if cached_data:
+            return Response(cached_data)
+
         today = timezone.now().date()
 
         total_students = User.objects.filter(role='student').count()
@@ -37,10 +43,7 @@ class AdminDashboardAPIView(APIView):
         total_batches = Batch.objects.filter(is_active=True).count()
         blocked_students = User.objects.filter(role='student', is_blocked=True).count()
 
-        recent_students_qs = User.objects.filter(
-            role='student'
-        ).order_by('-created_at')[:5]
-
+        recent_students_qs = User.objects.filter(role='student').order_by('-created_at')[:5]
         recent_students = [
             {
                 "id": str(student.id),
@@ -55,9 +58,7 @@ class AdminDashboardAPIView(APIView):
         ]
 
         recent_enrollments_qs = Enrollment.objects.select_related(
-            'student',
-            'course',
-            'enrolled_by'
+            'student', 'course', 'enrolled_by'
         ).order_by('-created_at')[:5]
 
         recent_enrollments = [
@@ -86,8 +87,8 @@ class AdminDashboardAPIView(APIView):
             "recent_enrollments": recent_enrollments,
         }
 
-        serializer = AdminDashboardSerializer(data)
-        return Response(serializer.data)
+        cache.set(cache_key, data, timeout=300)
+        return Response(data)
     
 
 class TrainerDashboardAPIView(APIView):

@@ -58,5 +58,11 @@ class Message(TimeStampedUUIDModel):
     attachment = models.FileField(upload_to='chat_attachments/', blank=True, null=True)
     is_read = models.BooleanField(default=False)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['conversation', 'created_at']),
+            models.Index(fields=['sender']),
+        ]
+
     def __str__(self):
         return f"{self.sender.full_name}: {self.message_type}"
